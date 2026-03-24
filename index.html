@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Controle de Paredes - Jardim Bacabal</title>
+
+<style>
+
+body{
+font-family:Segoe UI,Arial;
+background:#020617;
+color:#e5e7eb;
+padding:20px;
+}
+
+h1{
+text-align:center;
+color:#38bdf8;
+margin-bottom:5px;
+}
+
+.sub{
+text-align:center;
+color:#94a3b8;
+margin-bottom:25px;
+}
+
+.topo{
+display:flex;
+flex-wrap:wrap;
+gap:10px;
+justify-content:center;
+margin-bottom:20px;
+}
+
+select,button{
+
+background:#0f172a;
+color:#e5e7eb;
+border:1px solid #1e293b;
+padding:10px 14px;
+border-radius:8px;
+cursor:pointer;
+font-weight:600;
+transition:0.2s;
+
+}
+
+button:hover{
+
+background:#1e293b;
+
+}
+
+.container{
+
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+gap:20px;
+
+}
+
+.lado{
+
+background:#020617;
+border-radius:12px;
+padding:15px;
+box-shadow:0 5px 15px rgba(0,0,0,0.7);
+
+}
+
+.lado h2{
+
+color:#38bdf8;
+margin-bottom:10px;
+font-size:18px;
+
+}
+
+.paredes{
+
+display:grid;
+grid-template-columns:repeat(2,1fr);
+gap:8px;
+
+}
+
+.parede{
+
+padding:8px;
+text-align:center;
+border-radius:6px;
+cursor:pointer;
+font-size:14px;
+transition:0.2s;
+
+}
+
+.falta{
+
+background:#0c1a5d;
+border:2px solid #000000;
+
+}
+
+.ok{
+
+background:#16a34a;
+border:2px solid #065f46;
+
+}
+
+.ok:hover{
+
+background:#22c55e;
+
+}
+
+.falta:hover{
+
+background:#1e3a8a;
+
+}
+
+.progressoBox{
+
+margin-top:25px;
+
+}
+
+.progressoTexto{
+
+margin-bottom:6px;
+font-size:14px;
+color:#94a3b8;
+
+}
+
+.progresso{
+
+height:20px;
+background:#0f172a;
+border-radius:10px;
+overflow:hidden;
+border:1px solid #1e293b;
+
+}
+
+.barra{
+
+height:100%;
+background:linear-gradient(90deg,#22c55e,#4ade80);
+width:0%;
+transition:0.3s;
+
+}
+
+.footer{
+
+margin-top:20px;
+text-align:center;
+font-size:12px;
+color:#64748b;
+
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>Controle de Paredes</h1>
+<div class="sub">Obra: Jardim Bacabal | Gestor: Eng. Felipe Rodrigues</div>
+
+<div class="topo">
+
+<select id="bloco"></select>
+
+<button id="btnFiltro" onclick="alternarFiltro()">Mostrar só faltando</button>
+
+<button onclick="relatorioDia()">Relatório do Dia</button>
+
+<button onclick="exportarExcel()">Exportar Excel</button>
+
+</div>
+
+<div class="container" id="areas"></div>
+
+<div class="progressoBox">
+
+<div class="progressoTexto" id="textoProgresso"></div>
+
+<div class="progresso">
+<div class="barra" id="barra"></div>
+</div>
+
+</div>
+
+<div class="footer">
+Sistema de Controle de Produção de Paredes
+</div>
+
+<script>
+
+const OBRA="Jardim Bacabal"
+const ENGENHEIRO="Eng. Felipe Rodrigues"
+
+let mostrarFaltando=false
+
+const estrutura={
+
+"Asuperior":[
+"Parede 16","Parede 03E","Parede 05E","Parede 08E","Parede 15E","Parede 07D","Parede 12E","Parede 13E","Parede 04D","Parede 02E","Parede 14E","Parede 04E","Parede 13E","Parede 12E","Parede 07E","Parede 11E","Parede 01E","Parede 06E","Parede 10E","Parede 09E"
+],
+
+"Ainferior":[
+"Parede 17E","Parede 08E","Parede 05E","Parede 03E","Parede 15D","Parede 07D","Parede 13D","Parede 12D","Parede 04D","Parede 14D","Parede 02E","Parede 04E","Parede 07E","Parede 13D","Parede 11D","Parede 12D","Parede 09E","Parede 10D","Parede 06E","Parede 01E"
+],
+
+"Bsuperior":[
+"Parede 16D","Parede 03D","Parede 05D","Parede 08D","Parede 15E","Parede 12E","Parede 13E","Parede 07E","Parede 04E","Parede 14E","Parede 02D","Parede 04D","Parede 17D","Parede 13E","Parede 12E","Parede 11E","Parede 06D","Parede 09D","Parede 10E","Parede 01E"],
+
+"Binferior":[
+"Parede 17D","Parede 08D","Parede 05D","Parede 03D","Parede 07E","Parede 15D","Parede 12D","Parede 13D","Parede 02D","Parede 14D","Parede 04E","Parede 04D","Parede 07D","Parede 13D","Parede 12D","Parede 11D","Parede 09D","Parede 06D","Parede 01D","Parede 10D"
+],
+
+"Centro":[
+"Parede 18","Parede 19","Parede 20","Parede 21","Parede 22","Parede 23","Parede 24"
+]
+
+}
+
+const nomes={
+"Asuperior":"Lado A Superior",
+"Ainferior":"Lado A Inferior",
+"Bsuperior":"Lado B Superior",
+"Binferior":"Lado B Inferior",
+"Centro":"Centro"
+}
+
+for(let i=1;i<=30;i++){
+
+let op=document.createElement("option")
+op.value=i
+op.innerText="Bloco "+i
+document.getElementById("bloco").appendChild(op)
+
+}
+
+function hoje(){
+
+return new Date().toISOString().slice(0,10)
+
+}
+
+function salvar(bloco,data){
+
+localStorage.setItem("bloco"+bloco,JSON.stringify(data))
+
+}
+
+function carregar(bloco){
+
+let d=localStorage.getItem("bloco"+bloco)
+return d?JSON.parse(d):{}
+
+}
+
+function desenhar(){
+
+let bloco=document.getElementById("bloco").value
+let status=carregar(bloco)
+
+let html=""
+let total=0
+let ok=0
+
+for(let area in estrutura){
+
+html+=`<div class="lado"><h2>${nomes[area]}</h2><div class="paredes">`
+
+estrutura[area].forEach((p,i)=>{
+
+let id=area+i
+let instalada=status[id]?.instalada
+
+if(mostrarFaltando && instalada) return
+
+let classe=instalada?"parede ok":"parede falta"
+
+if(instalada) ok++
+total++
+
+html+=`<div class="${classe}" onclick="toggle('${id}','${area}','${p}')">${p}</div>`
+
+})
+
+html+="</div></div>"
+
+}
+
+document.getElementById("areas").innerHTML=html
+
+let progresso=total?Math.round((ok/total)*100):0
+
+document.getElementById("barra").style.width=progresso+"%"
+
+document.getElementById("textoProgresso").innerText=
+`Progresso do Bloco: ${ok} / ${total} paredes (${progresso}%)`
+
+}
+
+function toggle(id,area,parede){
+
+let bloco=document.getElementById("bloco").value
+let status=carregar(bloco)
+
+if(!status[id]) status[id]={}
+
+status[id].instalada=!status[id].instalada
+status[id].parede=parede
+status[id].area=nomes[area]
+status[id].data=hoje()
+
+salvar(bloco,status)
+
+desenhar()
+
+}
+
+function alternarFiltro(){
+
+mostrarFaltando=!mostrarFaltando
+
+document.getElementById("btnFiltro").innerText=
+mostrarFaltando?"Mostrar Todas":"Mostrar só faltando"
+
+desenhar()
+
+}
+
+function relatorioDia(){
+
+let bloco=document.getElementById("bloco").value
+let status=carregar(bloco)
+
+let texto=`OBRA: ${OBRA}
+GESTOR: ${ENGENHEIRO}
+DATA: ${hoje()}
+
+PAREDES INSTALADAS NO DIA
+
+`
+
+let total=0
+
+for(let area in nomes){
+
+let lista=[]
+
+for(let k in status){
+
+let s=status[k]
+
+if(s.instalada && s.data==hoje() && s.area==nomes[area]){
+
+lista.push(s.parede)
+
+}
+
+}
+
+if(lista.length){
+
+texto+=`${nomes[area]}: ${lista.join(", ")}\n\n`
+total+=lista.length
+
+}
+
+}
+
+texto+=`TOTAL: ${total} paredes`
+
+navigator.clipboard.writeText(texto)
+
+alert("Relatório copiado!")
+
+}
+
+function exportarExcel(){
+
+let bloco=document.getElementById("bloco").value
+let status=carregar(bloco)
+
+let linhas=[["OBRA",OBRA],["GESTOR",ENGENHEIRO],["DATA",hoje()],[],["AREA","PAREDE"]]
+
+for(let k in status){
+
+let s=status[k]
+
+if(s.instalada && s.data==hoje()){
+
+linhas.push([s.area,s.parede])
+
+}
+
+}
+
+let csv=linhas.map(l=>l.join(";")).join("\n")
+
+let blob=new Blob([csv])
+
+let a=document.createElement("a")
+
+a.href=URL.createObjectURL(blob)
+
+a.download="relatorio_paredes.csv"
+
+a.click()
+
+}
+
+document.getElementById("bloco").addEventListener("change",desenhar)
+
+document.getElementById("bloco").value=1
+
+desenhar()
+
+
+
+</script>
+
+<script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-analytics.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+  const firebaseConfig = {
+    apiKey: "AIzaSyCziFzAapgFiT-1EcSmi0tO-lfwW1sq04I",
+    authDomain: "paredes-jb.firebaseapp.com",
+    databaseURL: "https://paredes-jb-default-rtdb.firebaseio.com",
+    projectId: "paredes-jb",
+    storageBucket: "paredes-jb.firebasestorage.app",
+    messagingSenderId: "860312827642",
+    appId: "1:860312827642:web:fffbc66a59d86132637b43",
+    measurementId: "G-92QMEBG902"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+</script>
+
+</body>
+</html>
